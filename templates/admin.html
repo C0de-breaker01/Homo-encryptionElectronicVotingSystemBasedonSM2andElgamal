@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}管理 - 电子投票系统{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+    <span>⚙️ 管理面板</span>
+    <a href="{{ url_for('create_election_page') }}" class="btn btn-primary btn-sm">➕ 创建投票</a>
+  </div>
+
+  {% if elections %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>标题</th>
+            <th>创建人</th>
+            <th>结果</th>
+            <th>状态</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in elections %}
+          {% set r = results.get(e.id) %}
+          <tr>
+            <td>{{ e.id }}</td>
+            <td><strong>{{ e.title }}</strong></td>
+            <td>{{ e.creator_name }}</td>
+            <td style="font-size:0.85rem;">
+              {% if r %}
+                <span style="color:var(--success);font-weight:600;">{{ r.yes }}</span>
+                /
+                <span style="color:var(--danger);font-weight:600;">{{ r.no }}</span>
+                ({{ r.total }})
+              {% else %}
+                <span style="color:var(--text-secondary);">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if e.status == 'open' %}
+                <span class="tag open">开放</span>
+              {% else %}
+                <span class="tag closed">已关闭</span>
+              {% endif %}
+            </td>
+            <td style="display:flex; gap:0.3rem; flex-wrap:wrap;">
+              <a href="{{ url_for('manage_participants', eid=e.id) }}" class="btn btn-outline btn-sm">👥 投票人</a>
+              <a href="{{ url_for('result_page', eid=e.id) }}" class="btn btn-outline btn-sm">📊 详情</a>
+              {% if e.status == 'open' %}
+                <form method="POST" action="{{ url_for('close_election_route', eid=e.id) }}" style="display:inline;">
+                  <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                  <button type="submit" class="btn btn-danger btn-sm close-btn"
+                          data-title="{{ e.title|e }}">🔒 关闭</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="icon">📭</div>
+      <p>暂无投票记录</p>
+      <p style="margin-top:0.8rem;"><a href="{{ url_for('create_election_page') }}" class="btn btn-primary">创建第一个投票</a></p>
+    </div>
+  {% endif %}
+</div>
+
+
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}首页 - 电子投票系统{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-header">📋 投票列表</div>
+
+  {% if elections %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>标题</th>
+            <th>描述</th>
+            <th>创建人</th>
+            <th>票数</th>
+            <th>状态</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in elections %}
+          <tr{% if e.status == 'closed' %} style="opacity:0.65;"{% endif %}>
+            <td><strong>{{ e.title }}</strong></td>
+            <td style="color:var(--text-secondary); max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+              {{ e.description or '—' }}
+            </td>
+            <td>{{ e.creator_name }}</td>
+            <td>{{ e.vote_count or 0 }}</td>
+            <td>
+              {% if e.status == 'open' %}
+                <span class="tag open">开放中</span>
+              {% else %}
+                <span class="tag closed">已关闭</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if e.status == 'open' %}
+                <a href="{{ url_for('election_page', eid=e.id) }}" class="btn btn-primary btn-sm">进入投票</a>
+              {% endif %}
+              <a href="{{ url_for('result_page', eid=e.id) }}" class="btn btn-outline btn-sm">结果</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="icon">📭</div>
+      <p>暂无投票</p>
+      {% if user and user.role == 'admin' %}
+        <p style="margin-top:0.8rem;"><a href="{{ url_for('create_election_page') }}" class="btn btn-primary">创建投票</a></p>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+{% if not user %}
+<div class="card" style="text-align:center;">
+  <p style="color:var(--text-secondary); margin-bottom:1rem;">登录后可查看投票详情</p>
+  <a href="{{ url_for('login') }}" class="btn btn-primary">登录</a>
+  <a href="{{ url_for('register') }}" class="btn btn-outline" style="margin-left:0.5rem;">注册</a>
+</div>
+{% endif %}
+
+{% endblock %}

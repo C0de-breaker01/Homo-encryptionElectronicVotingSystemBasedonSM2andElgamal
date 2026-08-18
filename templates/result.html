@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}结果 - {{ election.title }}{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-header">📊 {{ election.title }} — 结果</div>
+
+  <div style="font-size:0.88rem; color:var(--text-secondary); margin-bottom:1rem;">
+    <span>状态: <span class="tag {{ election.status }}">{{ '开放中' if election.status == 'open' else '已关闭' }}</span></span>
+    <span style="margin-left:1rem;">总票数: {{ total_cast }}</span>
+  </div>
+
+  {% if tally_yes is not none %}
+    <div class="result-summary">
+      <div class="result-stat yes">
+        <div class="num">{{ tally_yes }}</div>
+        <div class="lbl">✅ 赞成</div>
+      </div>
+      <div class="result-stat no">
+        <div class="num">{{ tally_no }}</div>
+        <div class="lbl">❌ 反对</div>
+      </div>
+      <div class="result-stat total">
+        <div class="num">{{ total_cast }}</div>
+        <div class="lbl">📋 总票数</div>
+      </div>
+    </div>
+
+    {% if total_cast > 0 %}
+      {% set yes_pct = (tally_yes / total_cast * 100) | round(1) %}
+      {% set no_pct = (tally_no / total_cast * 100) | round(1) %}
+      <div class="bar-label">
+        <span>赞成 {{ yes_pct }}%</span>
+        <span>反对 {{ no_pct }}%</span>
+      </div>
+      <div class="bar-container">
+        <div class="bar-yes" style="width:{{ yes_pct }}%"></div>
+        <div class="bar-no" style="width:{{ no_pct }}%"></div>
+      </div>
+    {% endif %}
+
+    <!-- 结果有效性验证 -->
+    <div style="margin-top:1rem; padding:1rem; border-radius:var(--radius);
+                font-size:0.88rem; border:2px solid;
+                {{ 'background:#e6f4ea;border-color:#ceead6;' if result_valid else 'background:#fce8e6;border-color:#f5c6cb;' }}">
+      <div style="display:flex; align-items:center; gap:0.5rem; font-weight:700;">
+        {% if result_valid %}
+          <span style="font-size:1.2rem;">✅</span> 投票结果有效
+        {% else %}
+          <span style="font-size:1.2rem;">❌</span> 投票结果异常
+        {% endif %}
+      </div>
+      <div style="margin-top:0.4rem; font-size:0.82rem; color:var(--text-secondary);">
+        {% if election.status == 'closed' %}
+          · 总票数 {{ total_cast }}，有效密文 {{ tally_yes + tally_no }}，赞成 {{ tally_yes }}，反对 {{ tally_no }}
+          {% if sig_total > 0 %}
+            · SM2 签名验证：{{ sig_ok }}/{{ sig_total }} 通过
+          {% endif %}
+          · 同态聚合验证：c1_agg 已通过 ElGamal 解密验证
+        {% elif tally_yes is not none %}
+          · 投票尚未关闭，当前为中间结果
+        {% endif %}
+      </div>
+    </div>
+
+    <div style="margin-top:1rem; padding:1rem; background:var(--bg); border-radius:var(--radius); font-size:0.82rem; color:var(--text-secondary);">
+      <p>🔒 同态计票说明</p>
+      <p style="margin-top:0.3rem;">
+        所有选票以 ElGamal 密文形式存储，计票时对密文执行同态乘法聚合，
+        再使用私钥解密得到最终结果。本课程设计中管理员拥有私钥管理权限。
+      </p>
+    </div>
+
+  {% elif total_cast == 0 %}
+    <div class="empty-state">
+      <div class="icon">📭</div>
+      <p>暂无投票</p>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="icon">⏳</div>
+      <p>计票中...</p>
+    </div>
+  {% endif %}
+
+  <!-- 公示密文列表，支持端到端可验证 -->
+  {% if votes %}
+  <div style="margin-top:1rem; padding:0.8rem; background:var(--bg); border-radius:var(--radius);">
+    <p style="font-size:0.82rem; font-weight:600; margin-bottom:0.4rem;">📋 选票密文列表（端到端可验证）</p>
+    <div style="font-size:0.75rem; color:var(--text-secondary); max-height:150px; overflow-y:auto;">
+      {% for v in votes %}
+      <div style="padding:0.2rem 0; border-bottom:1px solid var(--border);">
+        <span style="font-weight:600;">{{ v.username or ('voter#'+v.voter_id|string) }}</span>
+        <code style="margin-left:0.5rem;">c1={{ v.c1[:20] }}…</code>
+        <code style="margin-left:0.3rem;">c2={{ v.c2[:20] }}…</code>
+        {% if v.signature %}
+        <span style="color:var(--success);font-size:0.7rem;">✅已签名</span>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div style="margin-top:1rem; display:flex; gap:0.8rem; flex-wrap:wrap;">
+    {% if election.status == 'open' and user and user.role == 'admin' %}
+      <form method="POST" action="{{ url_for('close_election_route', eid=election.id) }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn btn-danger btn-sm">🔒 关闭投票</button>
+      </form>
+    {% endif %}
+    <a href="{{ url_for('index') }}" class="btn btn-outline btn-sm">← 返回首页</a>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}投票 - {{ election.title }}{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-header">🗳️ {{ election.title }}</div>
+
+  {% if election.description %}
+    <p style="color:var(--text-secondary); margin-bottom:1rem;">{{ election.description }}</p>
+  {% endif %}
+
+  <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-bottom:1rem; font-size:0.88rem; color:var(--text-secondary);">
+    <span>👤 已投: {{ vote_count }}/{{ election.max_voters }}</span>
+    <span>📊 状态: <span class="tag {{ election.status }}">{{ '开放中' if election.status == 'open' else '已关闭' }}</span></span>
+  </div>
+
+  {% if already_voted %}
+    <div class="flash success" style="margin-bottom:0;">✅ 你已经投过票了</div>
+    <div style="margin-top:1rem;">
+      <a href="{{ url_for('result_page', eid=election.id) }}" class="btn btn-outline">查看结果</a>
+    </div>
+
+  {% elif not invited %}
+    <div class="flash warning" style="margin-bottom:0;">🚫 你未被邀请参与此投票</div>
+    <div style="margin-top:1rem;">
+      <a href="{{ url_for('result_page', eid=election.id) }}" class="btn btn-outline">查看结果</a>
+    </div>
+
+  {% elif election.status == 'closed' %}
+    <div class="flash info" style="margin-bottom:0;">🔒 该投票已关闭</div>
+    <div style="margin-top:1rem;">
+      <a href="{{ url_for('result_page', eid=election.id) }}" class="btn btn-outline">查看结果</a>
+    </div>
+
+  {% else %}
+    <form method="POST" action="{{ url_for('submit_vote', eid=election.id) }}" id="voteForm">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="vote" id="voteInput" value="">
+
+      <div class="vote-options">
+        <div class="vote-card" id="cardYes" onclick="selectVote(1)">
+          <div class="icon">✅</div>
+          <div class="label">赞成</div>
+        </div>
+        <div class="vote-card" id="cardNo" onclick="selectVote(0)">
+          <div class="icon">❌</div>
+          <div class="label">反对</div>
+        </div>
+      </div>
+
+      <div style="text-align:center;">
+        <button type="submit" class="btn btn-success" id="submitBtn" disabled>提交投票</button>
+      </div>
+    </form>
+  {% endif %}
+</div>
+
+
+
+{% endblock %}

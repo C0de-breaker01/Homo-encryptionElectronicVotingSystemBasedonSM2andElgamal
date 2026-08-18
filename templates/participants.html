@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}管理投票人 - {{ election.title }}{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-header">👥 管理投票人 — {{ election.title }}</div>
+
+  <p style="font-size:0.88rem; color:var(--text-secondary); margin-bottom:1rem;">
+    仅受邀投票人可参与此投票。管理员默认拥有投票权限。
+  </p>
+
+  <div style="display:flex; gap:2rem; flex-wrap:wrap;">
+    {# 左侧: 当前投票人 #}
+    <div style="flex:1; min-width:250px;">
+      <h3 style="font-size:0.95rem; margin-bottom:0.5rem;">当前投票人</h3>
+      {% if participants %}
+        <ul style="list-style:none; padding:0;">
+          {% for p in participants %}
+          <li style="display:flex; justify-content:space-between; align-items:center;
+                     padding:0.5rem; border-bottom:1px solid var(--border);">
+            <span>{{ p.username }}</span>
+            <form method="POST" action="{{ url_for('remove_participant_route', eid=election.id) }}"
+                  style="display:inline;" class="remove-form">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="user_id" value="{{ p.id }}">
+              <button type="submit" class="btn btn-danger btn-sm">移除</button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p style="color:var(--text-secondary); font-size:0.88rem;">暂无受邀投票人</p>
+      {% endif %}
+    </div>
+
+    {# 右侧: 可添加的用户 #}
+    <div style="flex:1; min-width:250px;">
+      <h3 style="font-size:0.95rem; margin-bottom:0.5rem;">添加投票人</h3>
+      {% if available %}
+        <ul style="list-style:none; padding:0;">
+          {% for u in available %}
+          <li style="display:flex; justify-content:space-between; align-items:center;
+                     padding:0.5rem; border-bottom:1px solid var(--border);">
+            <span>{{ u.username }}</span>
+            <form method="POST" action="{{ url_for('add_participant_route', eid=election.id) }}" style="display:inline;">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="user_id" value="{{ u.id }}">
+              <button type="submit" class="btn btn-primary btn-sm">添加</button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p style="color:var(--text-secondary); font-size:0.88rem;">
+          {% if participants %}
+            所有注册用户已是投票人
+          {% else %}
+            暂无可添加的用户（请先在系统注册用户）
+          {% endif %}
+        </p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div style="margin-top:1.5rem;">
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline btn-sm">← 返回管理面板</a>
+  </div>
+</div>
+
+
+{% endblock %}
